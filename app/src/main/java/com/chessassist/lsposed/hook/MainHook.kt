@@ -15,10 +15,21 @@ import de.robv.android.xposed.callbacks.XC_LoadPackage
  * Точка входа модуля (spec D2). Фильтр packageName == "com.chess";
  * lifecycle-хуки Activity; DexKit-скан один раз в фоне (инвариант 10).
  */
-object MainHook : IXposedHookLoadPackage {
+class MainHook : IXposedHookLoadPackage {
 
-    private const val HOST_PACKAGE = "com.chess"
-    private const val MODULE_PACKAGE = "com.chessassist.lsposed"
+    companion object {
+        private const val HOST_PACKAGE = "com.chess"
+        private const val MODULE_PACKAGE = "com.chessassist.lsposed"
+
+        /**
+         * Единственный экземпляр: LSPosed создаёт класс через Class.newInstance()
+         * (требует public no-arg конструктора), остальной код ходит через синглтон.
+         */
+        val instance = MainHook()
+
+        /** Кнопка «Пересканировать хуки» (spec D6). */
+        fun requestRescan() = instance.requestRescan()
+    }
 
     @Volatile
     private var signatures: FenHookFinder.FoundSignatures? = null
@@ -43,7 +54,7 @@ object MainHook : IXposedHookLoadPackage {
 
     private var currentSession: OverlaySession? = null
 
-    /** Кнопка «Пересканировать хуки» (spec D6). */
+    /** Кнопка «Пересканировать хуки» — см. companion object MainHook.requestRescan(). */
     fun requestRescan() {
         val lpparam = lastLpparam ?: return
         val cache = cacheRef ?: return
@@ -62,6 +73,12 @@ object MainHook : IXposedHookLoadPackage {
     }
 
     override fun handleLoadPackage(lpparam: XC_LoadPackage.LoadPackageParam) {
+        // LSPosed создаёт собственный экземпляр через Class.newInstance() —
+        // перенаправляем в синглтон, чтобы всё состояние жило в одном месте.
+        if (this !== instance) {
+            instance.handleLoadPackage(lpparam)
+            return
+        }
         // Работаем только в процессе хоста Chess.com.
         if (lpparam.packageName != HOST_PACKAGE) return
         try {
