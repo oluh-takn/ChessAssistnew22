@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ChessAssist LSPosed</string>
+    <string name="xposed_description">Подсказки Stockfish 17 поверх доски Chess.com (локальный анализ, только отображение)</string>
+</resources>

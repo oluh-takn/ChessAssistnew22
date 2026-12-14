@@ -1,0 +1,12 @@
+# Gradle
+.gradle/
+build/
+local.properties
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+
+# User-supplied engine binary (never commit)
+app/src/main/jniLibs/arm64-v8a/libstockfish.so
